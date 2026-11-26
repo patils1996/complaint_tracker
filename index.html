@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a408a"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="RO Complaints">
+
+<title>RO Complaint Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: field-operations control room; clear, urgent where it matters, calm elsewhere
+   IDEA: a maintenance job-card board — every complaint is a card moving from allotted → notified → attended → completed
+   PICTURE: the pipeline bar + vendor scorecard is the first screen; the working list is the picture on other tabs
+   COLOUR and TYPE: petroleum blue ground band, white work surface, HPCL red accent, red only for sales-stopped; Barlow Semi Condensed + Barlow
+   LAYOUT: sticky top band with tabs; dashboard grid of tiles, pipeline, tables; drawer for a complaint */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6fa,#0d1421);--card:light-dark(#fff,#151f31);--ink:light-dark(#101a2c,#e8edf6);--mute:light-dark(#5a6579,#97a3b8);--line:light-dark(#dde3ec,#26324a);--blue:#0b3d91;--blue2:light-dark(#0b3d91,#6f9cf0);--yel:#e31e24;--red:light-dark(#c8202f,#ff6b72);--grn:light-dark(#11804a,#4fd08c);--org:light-dark(#c96a00,#ffad4a);--tealc:light-dark(#0f7b8a,#4fc1d0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:"Barlow Semi Condensed",Barlow,sans-serif;font-weight:700;line-height:1.1;margin:0}
+h1{font-size:clamp(20px,2.4vw,26px)}h2{font-size:22px;margin-bottom:12px}h3{font-size:18px}
+header{background:var(--blue);color:#fff;padding:calc(12px + env(safe-area-inset-top)) max(3vw,14px,env(safe-area-inset-right)) 12px max(3vw,14px,env(safe-area-inset-left));position:sticky;top:0;z-index:6}
+.hrow{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;justify-content:space-between}
+.sub{color:#c9d6f2;font-size:14px}.hrow .row{gap:10px}
+.inst{min-height:36px;padding:4px 12px;background:var(--yel);color:#fff;border-color:var(--yel)}
+.tabs{display:flex;gap:4px;background:var(--blue);z-index:6}
+.tabs a{color:#dbe5fa;text-decoration:none;font-weight:600;white-space:nowrap;display:flex;align-items:center;gap:10px;border-radius:10px;padding:10px 14px}
+.tabs svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tabs a.on{background:var(--yel);color:#fff}.tabs a:focus-visible{outline:3px solid #fff}
+.tabs .short{display:none}
+main{padding:20px max(3vw,14px) 60px;max-width:1320px;margin:auto}
+/* Desktop: side menu */
+@media(min-width:1000px){
+ .tabs{position:fixed;top:0;left:0;bottom:0;width:220px;flex-direction:column;padding:96px 12px 16px}
+ header{margin-left:220px}main{margin-left:220px;max-width:none;padding-inline:clamp(20px,3vw,40px)}
+ body.dopen main{margin-right:min(500px,38vw)}
+ .drawer{top:0;width:min(500px,38vw)!important;box-shadow:-6px 0 24px #0002}
+ body.dopen .shade{display:none!important}
+ .brand{position:fixed;top:0;left:0;width:220px;padding:18px 18px;color:#fff;z-index:7;font:700 20px/1.1 "Barlow Semi Condensed",sans-serif}
+ .brand small{display:block;font:500 13px Barlow,sans-serif;color:#c9d6f2;margin-top:4px}
+ header h1 .full{display:inline}
+}
+/* Tablet: tabs under the header */
+@media(min-width:701px) and (max-width:999px){.tabs{position:sticky;top:var(--hh,60px);overflow-x:auto;padding:0 max(3vw,14px) 8px}.brand{display:none}}
+/* Phone: bottom tab bar */
+@media(max-width:700px){
+ .brand{display:none}h1{font-size:20px}header h1 .full{display:none}
+ #sync,.who>span{display:none}.inst{min-height:34px;padding:2px 10px;font-size:14px}.hrow{flex-wrap:nowrap}
+ .tabs a{font-size:11px}
+ .tabs{position:fixed;left:0;right:0;bottom:0;justify-content:space-around;padding:4px 4px calc(4px + env(safe-area-inset-bottom));box-shadow:0 -4px 18px #0003}
+ .tabs a{flex:1 1 0;flex-direction:column;gap:2px;padding:6px 2px;font-size:11.5px;border-radius:8px;min-height:52px;justify-content:center}
+ .tabs .long{display:none}.tabs .short{display:inline}
+ main{padding:14px 12px calc(90px + env(safe-area-inset-bottom))}
+ .toast{bottom:calc(84px + env(safe-area-inset-bottom))!important}
+}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.grid{display:grid;gap:14px}.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:12px;margin:14px 0}
+.kpi{display:block;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;text-align:left;font:inherit;color:inherit}
+.kpi b{display:block;font:700 clamp(26px,3.4vw,36px)/1 "Barlow Semi Condensed",sans-serif;margin-top:4px}
+.kpi span{font-size:14px;color:var(--mute)}.kpi.alert b{color:var(--red)}.kpi.good b{color:var(--grn)}
+.pipe{display:flex;height:46px;border-radius:10px;overflow:hidden;margin:10px 0 8px}
+.pipe div{display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--mute)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:middle}
+.brow{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) 44px;gap:10px;align-items:center;padding:4px 0;font-size:14px}
+.brow .bar{height:16px;background:var(--line);border-radius:4px;overflow:hidden;display:flex}
+.brow .bar i{display:block;height:100%}.brow b{text-align:right;font-variant-numeric:tabular-nums}
+.brow .lab{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-weight:600;color:var(--mute);border-bottom:2px solid var(--line);padding:8px 6px;white-space:nowrap}
+td{border-bottom:1px solid var(--line);padding:8px 6px;vertical-align:top}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tbody tr.click{cursor:pointer}tbody tr.click:hover{background:light-dark(#eef3fc,#1b2840)}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12.5px;font-weight:600;white-space:nowrap;color:#fff}
+.stop{color:var(--red);font-weight:700;white-space:nowrap}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+input,select,textarea{font:inherit;font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);min-height:44px}
+textarea{width:100%;min-height:90px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--yel);outline-offset:1px}
+button,.btn{font:inherit;font-weight:600;min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.pri{background:var(--blue);border-color:var(--blue);color:#fff}.wa{background:#1a8d4f;border-color:#1a8d4f;color:#fff}
+button:disabled{opacity:.5;cursor:not-allowed}
+.scroll{overflow-x:auto}.muted{color:var(--mute);font-size:14px}
+.drawer{position:fixed;inset:0 0 0 auto;width:min(560px,100%);background:var(--card);border-left:1px solid var(--line);box-shadow:-10px 0 40px #0003;z-index:20;overflow-y:auto;padding:0 18px calc(24px + env(safe-area-inset-bottom));transform:translateX(105%);transition:transform .2s}
+.dhead{position:sticky;top:0;background:var(--card);padding:calc(12px + env(safe-area-inset-top)) 0 10px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center;z-index:2}.dhead h2{margin:0;font-size:20px;flex:1}
+.dgrid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}
+.drawer.open{transform:none}.shade{position:fixed;inset:0;background:#0006;z-index:19;display:none}.shade.open{display:block}
+dl{display:grid;grid-template-columns:8.5em 1fr;gap:4px 10px;font-size:14px;margin:12px 0}dt{color:var(--mute)}dd{margin:0}
+.tl{border-left:3px solid var(--line);margin:10px 0 10px 6px;padding-left:14px}
+.tl div{position:relative;padding:4px 0 10px;font-size:14px}.tl div::before{content:"";position:absolute;left:-21px;top:9px;width:11px;height:11px;border-radius:50%;background:var(--blue2)}
+.jobs{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))}
+.job{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--blue2);border-radius:10px;padding:12px;display:grid;gap:8px}
+.job.s{border-left-color:var(--red)}.job .acts{display:flex;flex-wrap:wrap;gap:6px}.job .acts button{flex:1 1 auto;padding:6px 8px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.note{background:light-dark(#fff7d6,#2c2610);border:1px solid light-dark(#f0d77a,#5b4c16);border-radius:10px;padding:10px 14px;font-size:14px;margin-bottom:14px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;z-index:30;display:none;font-weight:600}
+.empty{padding:30px;text-align:center;color:var(--mute)}
+.clist{display:none;gap:10px}.ci{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--line);border-radius:10px;padding:12px;display:grid;gap:4px;text-align:left;font:inherit;color:inherit;width:100%;cursor:pointer}
+.ci.s{border-left-color:var(--red)}.ci .top{display:flex;justify-content:space-between;gap:8px;align-items:center}.ci .ro{font-weight:600}
+.fmore{display:contents}.ftog{display:none}
+.vcards{display:none;gap:10px}.vc{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;text-align:left;font:inherit;color:inherit;width:100%;cursor:pointer}
+.vc .nums{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px;text-align:center}.vc .nums b{display:block;font:700 22px/1 "Barlow Semi Condensed",sans-serif}.vc .nums span{font-size:12px;color:var(--mute)}
+@media(max-width:700px){
+ .ctable,.vtable{display:none}.clist,.vcards{display:grid}
+ .filters{position:sticky;top:var(--hh,56px);z-index:4;background:var(--bg);padding:8px 0;margin:-8px 0 8px}
+ .ftog{display:inline-flex}.fmore{display:none}.filters.fo .fmore{display:contents}
+ .filters select,.filters input[type=search]{flex:1 1 100%}
+ .kpis{grid-template-columns:1fr 1fr;gap:8px}.kpi{padding:10px 12px}
+ h2{font-size:19px}.card{padding:12px}
+ .drawer{width:100%;border-left:0}
+ .job .acts button,.job .acts .btn{flex:1 1 45%;justify-content:center}
+}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.brow{grid-template-columns:minmax(0,100px) minmax(0,1fr) 36px}}
+.login{min-height:100vh;display:grid;place-items:center;padding:24px;background:linear-gradient(160deg,var(--blue) 0 42%,var(--bg) 42%)}
+.lbox{width:min(420px,100%);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:28px 24px;box-shadow:0 20px 50px #0003;display:grid;gap:14px}
+.lbox h1{font-size:28px}.lbox label{display:grid;gap:6px;font-weight:600;font-size:14px}.lbox .err{color:var(--red);font-weight:600;min-height:1.4em}
+.lmark{width:56px;height:56px;border-radius:14px;background:var(--yel);display:grid;place-items:center;font:700 22px "Barlow Semi Condensed",sans-serif;color:#fff}
+.who{display:inline-flex;gap:8px;align-items:center;color:#fff;font-size:14px}.who button{min-height:34px;padding:4px 10px;background:transparent;color:#fff;border-color:#ffffff66}
+.demo{background:#ffd24d;color:#1a1300;font-weight:600;font-size:13px;padding:6px 12px;text-align:center}
+@media(prefers-reduced-motion:reduce){.drawer{transition:none}}
+:root{--blue:#0a408a;--blue2:light-dark(#0a408a,#86a9ec);--yel:#e8202a;--bg:light-dark(#ffffff,#0d1421)}
+header{background:#fff;color:var(--blue);border-bottom:4px solid var(--yel);box-shadow:0 2px 12px #0a408a1f}
+header h1{color:var(--blue)}header .sub{color:#4a5873}.who{color:var(--blue)}.who button{color:var(--blue);border-color:#0a408a55;background:#fff}
+.hleft{display:flex;align-items:center;gap:14px}.hlogo{height:56px;width:auto;display:block}
+.brand{background:var(--blue)}.tabs a.on{box-shadow:inset 0 0 0 2px #fff}
+.login{background:#fff;padding:24px}
+.lbox{border:6px solid var(--blue);border-radius:2px;box-shadow:0 18px 40px #0a408a26;padding:26px 24px}
+.llogo{width:min(200px,60%);height:auto;justify-self:center}
+.ltitle{background:var(--yel);color:#fff;font:700 24px/1.2 "Barlow Semi Condensed",sans-serif;text-align:center;padding:8px 12px}
+.lbox .pri{background:var(--blue);border-color:var(--blue)}
+@media(max-width:700px){.hlogo{height:40px}.hleft{gap:10px}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="config.js"></script>
+<script src="adapter.js"></script>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+</head><body>
+<div class="brand">RO Complaint Tracker<small>HPCL · Belgaum Retail Region</small></div>
+<header id="hdr"><div class="hrow"><div class="hleft"><img class="hlogo" src="icons/hpcl-logo-sm.png" alt="HPCL"><h1 id="vt">Dashboard</h1></div><div class="row"><span class="sub" id="sync">Connecting…</span><button class="inst" id="inst" hidden>Install app</button><span class="who" id="who"></span></div></div></header>
+<nav id="nav" class="tabs" aria-label="Sections">
+<a href="#dashboard"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg><span class="long">Dashboard</span><span class="short">Dashboard</span></a>
+<a href="#complaints"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg><span class="long">Complaints</span><span class="short">Complaints</span></a>
+<a href="#notify"><svg viewBox="0 0 24 24"><path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.2A8.5 8.5 0 1 1 21 12z"/></svg><span class="long">Notify vendors</span><span class="short">Notify</span></a>
+<a href="#vendor-desk"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-.5-.5-2.5z"/></svg><span class="long">Vendor desk</span><span class="short">Vendor</span></a>
+<a href="#users"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.5a6 6 0 0 1 3 5.5"/></svg><span class="long">Users</span><span class="short">Users</span></a>
+<a href="#import"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg><span class="long">Import / replies</span><span class="short">Import</span></a>
+</nav>
+<main id="main"><div class="empty">Loading complaints…</div></main>
+<div class="shade" id="shade"></div><aside class="drawer" id="drawer" aria-label="Complaint detail"></aside>
+<div class="toast" id="toast"></div>
+<script>
+{
+if(!window.AUTH||!AUTH.session){
+  window.__NOAPP=true;
+  document.body.innerHTML=`<div class="login"><form class="lbox" id="lf" autocomplete="on"><img class="llogo" src="icons/hpcl-emblem.png" alt="HPCL Golden Jubilee emblem"><div class="ltitle">RO Complaint Tracker</div><div class="muted" style="text-align:center">HPCL Belgaum Retail Region · sign in</div>
+  <label>User ID<input id="lu" name="username" autocomplete="username" required autocapitalize="none" spellcheck="false" placeholder="e.g. ADMIN or V50022640"></label>
+  <label>Access token<input id="lt" name="password" type="password" autocomplete="current-password" required placeholder="Token given by the engineer"></label>
+  <div class="err" id="le" role="alert"></div><button class="pri" id="lb" type="submit" style="justify-content:center">Sign in</button>
+  <div class="muted">${window.AUTH&&AUTH.mode==='demo'?'Demo mode: data is kept on this device only.':'Forgot your token? Ask the Engineering Officer.'}</div></form></div>`;
+  document.getElementById('lf').addEventListener('submit',async e=>{e.preventDefault();const b=document.getElementById('lb'),er=document.getElementById('le');b.disabled=true;b.textContent='Checking…';er.textContent='';
+    try{await AUTH.login(document.getElementById('lu').value,document.getElementById('lt').value);location.hash=AUTH.session&&AUTH.session.role==='vendor'?'vendor-desk':'dashboard';location.reload()}catch(err){er.textContent=err.message||'Sign-in failed';b.disabled=false;b.textContent='Sign in'}});
+}
+}
+</script>
+<script>
+if(!window.__NOAPP){
+const TS={unassigned:['Vendor not allotted','#7a8599'],new:['Not notified','#c8202f'],notified:['Notified – awaiting visit','#c96a00'],attended:['Attended','#0f7b8a'],progress:['Work in progress','#3b5fc4'],done:['Completed','#11804a'],unable:['Cannot attend','#8a3fb0'],closed:['Closed in portal','#566']};
+const ORDER=['unassigned','new','notified','attended','progress','done','unable'];
+const C=new Map(),V=new Map();let db=null,user=null,uid=null,canWrite=true,loaded=false;
+const F={q:'',sa:'',ven:'',ts:'',stop:'',showClosed:false};
+const ME=AUTH.session,ROLE=ME.role,EDIT=ROLE==='admin'||ROLE==='engineer';
+const ALLOW={admin:['dashboard','complaints','notify','vendor-desk','import','users'],engineer:['dashboard','complaints','notify','vendor-desk','import'],viewer:['dashboard','complaints'],vendor:['vendor-desk']}[ROLE]||['dashboard'];
+document.querySelectorAll('#nav a').forEach(a=>{if(!ALLOW.includes(a.getAttribute('href').slice(1)))a.remove()});
+if(ALLOW.length<2)document.getElementById('nav').style.display='none';
+document.getElementById('who').innerHTML=`<span>${String(ME.name).replace(/[&<>"']/g,'')} · ${ROLE}</span><button id="logout">Log out</button>`;
+document.getElementById('logout').onclick=()=>AUTH.logout();
+if(AUTH.mode==='demo')document.body.insertAdjacentHTML('afterbegin','<div class="demo">Demo mode — data is saved in this browser only. Set API_URL in config.js to share data.</div>');
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DAY=864e5,now=()=>Date.now();
+const age=c=>Math.max(0,Math.floor((now()-Date.parse(c.cr))/DAY));
+const tsOf=c=>c.closed?'closed':(!c.ven||c.ven==='-')?'unassigned':(c.ts||'new');
+const vname=v=>!v||v==='-'?'Not allotted':String(v).replace(/^\d+-/,'');
+const ro=r=>String(r||'').replace(/^(\d+)-/,'$1 · ');
+const fmt=iso=>iso?new Date(iso).toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'—';
+const pill=t=>`<span class="pill" style="background:${TS[t][1]}">${esc(TS[t][0])}</span>`;
+const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',2600)};
+const list=()=>[...C.values()];
+const open=()=>list().filter(c=>!c.closed);
+const vendors=()=>[...new Set(list().map(c=>c.ven).filter(v=>v&&v!=='-'))].sort((a,b)=>vname(a).localeCompare(vname(b)));
+const vdoc=v=>V.get(String(v).split('-')[0])||{};
+
+async function patch(id,p,action,note,actor){
+  if(!db){toast('Database not available');return false}
+  const c=C.get(id);const log=[...(c.log||[]),{t:new Date().toISOString(),a:action,n:note||'',by:actor||ME.name,u:uid||''}].slice(-40);
+  try{await db.doc('complaints/'+id).update({...p,log});return true}
+  catch(e){toast(e.code==='invalid_argument'?'You have view-only access — ask the owner for Contributor access':'Save failed: '+(e.message||e.code));if(e.code==='invalid_argument')canWrite=false;return false}
+}
+async function setTrack(id,ts,when,note,actor){
+  const p={ts};const iso=when?new Date(when).toISOString():new Date().toISOString();
+  if(ts==='notified')p.nAt=iso;if(ts==='attended'||ts==='progress'){p.aAt=C.get(id).aAt||iso}if(ts==='done'){p.dAt=iso;p.aAt=C.get(id).aAt||iso}
+  return patch(id,p,TS[ts][0],note,actor);
+}
+
+/* ---------- Dashboard ---------- */
+function bars(rows,max){return rows.map(r=>`<div class="brow"><span class="lab" title="${esc(r.l)}">${esc(r.l)}</span><span class="bar">${r.seg.map(s=>`<i style="width:${(s.v/max*100).toFixed(2)}%;background:${s.c}"></i>`).join('')}</span><b>${r.t}</b></div>`).join('')}
+function dashboard(){
+  const O=open(),cnt=t=>O.filter(c=>tsOf(c)===t).length;
+  const stopped=O.filter(c=>c.stop),stopPend=stopped.filter(c=>['new','notified','unassigned'].includes(tsOf(c)));
+  const pend=O.filter(c=>['new','notified','unassigned'].includes(tsOf(c)));
+  const avg=pend.length?Math.round(pend.reduce((s,c)=>s+age(c),0)/pend.length):0;
+  const tot=O.length||1;
+  const pipe=ORDER.map(t=>({t,v:cnt(t)})).filter(x=>x.v);
+  const vs=vendors().map(v=>{const a=O.filter(c=>c.ven===v);const k=t=>a.filter(c=>tsOf(c)===t).length;const att=a.filter(c=>['attended','progress','done'].includes(tsOf(c))).length;const p=a.filter(c=>['new','notified'].includes(tsOf(c)));return{v,n:a.length,new:k('new'),notified:k('notified'),att:k('attended')+k('progress'),done:k('done'),unable:k('unable'),sp:a.filter(c=>c.stop&&['new','notified'].includes(tsOf(c))).length,age:p.length?Math.round(p.reduce((s,c)=>s+age(c),0)/p.length):0,pct:a.length?Math.round(att/a.length*100):0}}).filter(r=>r.n).sort((a,b)=>(b.new+b.notified)-(a.new+a.notified));
+  const buckets=[['0–7 days',0,7],['8–15 days',8,15],['16–30 days',16,30],['31–60 days',31,60],['Over 60 days',61,1e9]].map(([l,a,b])=>{const x=pend.filter(c=>age(c)>=a&&age(c)<=b);return{l,t:x.length,seg:[{v:x.filter(c=>c.stop).length,c:'var(--red)'},{v:x.filter(c=>!c.stop).length,c:'var(--org)'}]}});
+  const grp=key=>{const m={};O.forEach(c=>{const k=key(c);(m[k]=m[k]||[]).push(c)});return Object.entries(m).map(([l,a])=>({l,t:a.length,seg:['done','attended','progress','notified','new','unassigned','unable'].map(t=>({v:a.filter(c=>tsOf(c)===t).length,c:TS[t][1]}))})).sort((a,b)=>b.t-a.t)};
+  const sa=grp(c=>String(c.sa).replace(' RETAIL SA','')),nat=grp(c=>c.nat).slice(0,10);
+  const smax=Math.max(1,...sa.map(r=>r.t)),nmax=Math.max(1,...nat.map(r=>r.t)),bmax=Math.max(1,...buckets.map(r=>r.t));
+  const latest=list().reduce((m,c)=>c.up>m?c.up:m,'');
+  return `<h2>${pend.length} of ${O.length} open complaints still await a vendor visit${stopPend.length?` — ${stopPend.length} with sales stopped`:''}</h2>
+  <div class="muted">Portal data last updated ${esc(fmt(latest))}. Ages count from complaint creation.</div>
+  <div class="kpis">
+   <button class="kpi" data-go="ts:"><span>Open complaints</span><b>${O.length}</b></button>
+   <button class="kpi alert" data-go="stop:1"><span>Sales stopped</span><b>${stopped.length}</b></button>
+   <button class="kpi alert" data-go="ts:new"><span>Not notified</span><b>${cnt('new')}</b></button>
+   <button class="kpi" data-go="ts:notified"><span>Notified, no visit yet</span><b>${cnt('notified')}</b></button>
+   <button class="kpi good" data-go="ts:attended"><span>Attended / in progress</span><b>${cnt('attended')+cnt('progress')}</b></button>
+   <button class="kpi good" data-go="ts:done"><span>Completed by vendor</span><b>${cnt('done')}</b></button>
+   <button class="kpi" data-go="ts:unassigned"><span>Vendor not allotted</span><b>${cnt('unassigned')}</b></button>
+   <div class="kpi"><span>Avg age, awaiting visit</span><b>${avg} d</b></div>
+  </div>
+  <div class="card"><h3>Where every open complaint stands</h3>
+   <div class="pipe">${pipe.map(p=>`<div style="flex:${p.v};background:${TS[p.t][1]}" title="${esc(TS[p.t][0])}: ${p.v}">${p.v/tot>.06?p.v:''}</div>`).join('')}</div>
+   <div class="legend">${pipe.map(p=>`<span><i class="dot" style="background:${TS[p.t][1]}"></i>${esc(TS[p.t][0])} ${p.v}</span>`).join('')}</div></div>
+  <div class="card" style="margin-top:14px"><h3>Vendor scorecard</h3><p class="muted" style="margin:4px 0 8px">Sorted by complaints still waiting. Click a vendor to see their list.</p>
+   <div class="vcards">${vs.map(r=>`<button class="vc" data-ven="${esc(r.v)}"><b>${esc(vname(r.v))}</b> <span class="muted">· ${r.n} allotted · ${r.pct}% attended${r.sp?` · <span class="stop">${r.sp} sales-stop pending</span>`:''}</span><span class="nums"><span><b>${r.new}</b>Not notified</span><span><b>${r.notified}</b>Awaiting</span><span><b>${r.att}</b>Attended</span><span><b>${r.done}</b>Done</span></span></button>`).join('')}</div>
+   <div class="scroll vtable"><table class="stack"><thead><tr><th>Vendor</th><th class="n">Allotted</th><th class="n">Not notified</th><th class="n">Awaiting visit</th><th class="n">Sales-stop pending</th><th class="n">Attended / WIP</th><th class="n">Completed</th><th class="n">Attended %</th><th class="n">Avg wait (d)</th></tr></thead><tbody>
+   ${vs.map(r=>`<tr class="click" data-ven="${esc(r.v)}"><td><b>${esc(vname(r.v))}</b></td><td class="n">${r.n}</td><td class="n">${r.new}</td><td class="n">${r.notified}</td><td class="n ${r.sp?'stop':''}">${r.sp}</td><td class="n">${r.att}</td><td class="n">${r.done}</td><td class="n">${r.pct}%</td><td class="n">${r.age}</td></tr>`).join('')}
+   </tbody></table></div></div>
+  <div class="grid g2" style="margin-top:14px">
+   <div class="card"><h3>Waiting for a visit, by age</h3><div class="legend" style="margin:6px 0"><span><i class="dot" style="background:var(--red)"></i>Sales stopped</span><span><i class="dot" style="background:var(--org)"></i>Other</span></div>${bars(buckets,bmax)}</div>
+   <div class="card"><h3>By Sales Area</h3><div class="legend" style="margin:6px 0">${['done','attended','progress','notified','new','unassigned'].map(t=>`<span><i class="dot" style="background:${TS[t][1]}"></i>${esc(TS[t][0])}</span>`).join('')}</div>${bars(sa,smax)}</div>
+  </div>
+  <div class="card" style="margin-top:14px"><h3>Top complaint types</h3>${bars(nat,nmax)}</div>`;
+}
+
+/* ---------- Complaints list ---------- */
+function filtered(){const q=F.q.toLowerCase();return list().filter(c=>(F.showClosed||!c.closed)&&(!F.sa||c.sa===F.sa)&&(!F.ven||c.ven===F.ven)&&(!F.ts||tsOf(c)===F.ts)&&(!F.stop||c.stop)&&(!q||[c.id,c.ro,c.nat,c.ven,c.serial].join(' ').toLowerCase().includes(q))).sort((a,b)=>(b.stop-a.stop)||(age(b)-age(a)))}
+function complaints(){
+  const sas=[...new Set(list().map(c=>c.sa))].sort(),rows=filtered();
+  const opt=(v,l,s)=>`<option value="${esc(v)}"${s===v?' selected':''}>${esc(l)}</option>`;
+  return `<h2>Complaint-wise tracking</h2><div class="filters">
+   <input id="fq" type="search" placeholder="Search ID, outlet, nature, serial…" value="${esc(F.q)}" style="flex:1 1 200px">
+   <button class="ftog" id="ftog">Filters${[F.sa,F.ven,F.ts,F.stop].filter(Boolean).length?' ('+[F.sa,F.ven,F.ts,F.stop].filter(Boolean).length+')':''}</button><span class="fmore">
+   <select id="fsa">${opt('','All Sales Areas',F.sa)}${sas.map(s=>opt(s,s.replace(' RETAIL SA',''),F.sa)).join('')}</select>
+   <select id="fven">${opt('','All vendors',F.ven)}${vendors().map(v=>opt(v,vname(v),F.ven)).join('')}${opt('-','Not allotted',F.ven)}</select>
+   <select id="fts">${opt('','All tracking status',F.ts)}${[...ORDER,'closed'].map(t=>opt(t,TS[t][0],F.ts)).join('')}</select>
+   <label class="row"><input type="checkbox" id="fstop" ${F.stop?'checked':''} style="min-height:auto"> Sales stopped only</label>
+   <label class="row"><input type="checkbox" id="fcl" ${F.showClosed?'checked':''} style="min-height:auto"> Include closed</label>
+   <button id="fclr">Clear</button></span></div>
+   <div class="muted" style="margin-bottom:8px">${rows.length} complaints · sales-stopped first, then oldest</div>
+   <div class="clist">${rows.slice(0,200).map(c=>`<button class="ci${c.stop?' s':''}" data-id="${esc(c.id)}"><span class="top"><span class="muted">${esc(c.id)}</span>${pill(tsOf(c))}</span><span class="ro">${esc(String(c.ro).replace(/^\d+-/,''))}</span><span>${esc(c.nat)}</span><span class="muted">${esc(vname(c.ven))} · ${esc(String(c.sa).replace(' RETAIL SA',''))} · ${age(c)} d${c.stop?' · <b class="stop">SALES STOPPED</b>':''}</span></button>`).join('')||'<div class="empty card">No complaints match these filters.</div>'}${rows.length>200?`<div class="muted">Showing 200 of ${rows.length} — narrow with search or filters.</div>`:''}</div>
+   <div class="card ctable" style="padding:4px 10px"><div class="scroll"><table class="stack"><thead><tr><th>Complaint ID</th><th>Retail Outlet</th><th>Sales Area</th><th>Nature</th><th>Vendor</th><th class="n">Age (d)</th><th>Sales stop</th><th>Portal status</th><th>Tracking</th></tr></thead><tbody>
+   ${rows.slice(0,400).map(c=>`<tr class="click" data-id="${esc(c.id)}"><td>${esc(c.id)}</td><td>${esc(ro(c.ro))}</td><td>${esc(String(c.sa).replace(' RETAIL SA',''))}</td><td>${esc(c.nat)}</td><td>${esc(vname(c.ven))}</td><td class="n">${age(c)}</td><td>${c.stop?'<span class="stop">YES</span>':'No'}</td><td>${esc(c.st)}</td><td>${pill(tsOf(c))}</td></tr>`).join('')||'<tr><td colspan="9" class="empty">No complaints match these filters.</td></tr>'}
+   </tbody></table></div></div>`;
+}
+
+/* ---------- Drawer ---------- */
+let curId=null;
+function drawer(id){
+  curId=id;const c=C.get(id);if(!c)return;const t=tsOf(c),vd=vdoc(c.ven);
+  $('#drawer').innerHTML=`<div class="dhead"><button id="dx" aria-label="Back">← Back</button><h2>${esc(c.id)}</h2></div>
+  <div class="row" style="margin-top:8px">${pill(t)} ${c.stop?'<span class="stop">SALES STOPPED</span>':''}</div>
+  <dl><dt>Retail outlet</dt><dd>${esc(ro(c.ro))}</dd><dt>Sales Area</dt><dd>${esc(c.sa)}</dd><dt>Nature</dt><dd>${esc(c.nat)}</dd><dt>Vendor</dt><dd>${esc(vname(c.ven))}${vd.phone?` · ${esc(vd.phone)}`:''}</dd><dt>Serial no.</dt><dd>${esc(c.serial)}</dd><dt>Portal status</dt><dd>${esc(c.st)}</dd><dt>Created</dt><dd>${esc(fmt(c.cr))} · ${age(c)} days ago</dd><dt>Portal updated</dt><dd>${esc(fmt(c.up))}</dd><dt>Notified</dt><dd>${esc(fmt(c.nAt))}</dd><dt>Attended</dt><dd>${esc(fmt(c.aAt))}</dd><dt>Completed</dt><dd>${esc(fmt(c.dAt))}</dd></dl>
+  ${EDIT&&c.ven&&c.ven!=='-'?`<div class="row">${waLink(c.ven,[c],'Notify on WhatsApp')}<button id="dcopy">Copy message</button></div>`:''}
+  ${EDIT?`<h3 style="margin-top:18px">Update tracking</h3>
+  <div class="grid" style="margin-top:8px"><div class="dgrid"><select id="dts">${ORDER.filter(x=>x!=='unassigned').map(x=>`<option value="${x}"${x===c.ts?' selected':''}>${esc(TS[x][0])}</option>`).join('')}</select>
+  <input id="dwhen" type="datetime-local" value="${localNow()}"><select id="dby"><option>${esc(ME.name)}</option><option>Vendor (by phone/WhatsApp)</option><option>Sales Officer</option><option>Dealer</option></select></div>
+  <textarea id="drem" placeholder="Remarks — what was found / done, material needed, next visit…"></textarea><button class="pri" id="dsave">Save update</button></div>`:''}
+  <h3 style="margin-top:18px">History</h3><div class="tl">${(c.log||[]).slice().reverse().map(l=>`<div><b>${esc(l.a)}</b> · ${esc(fmt(l.t))} · ${esc(l.by)}${l.n?`<br>${esc(l.n)}`:''}</div>`).join('')||'<div class="muted">No updates yet.</div>'}</div>`;
+  $('#drawer').classList.add('open');$('#shade').classList.add('open');document.body.classList.add('dopen');
+}
+function closeDrawer(){curId=null;$('#drawer').classList.remove('open');$('#shade').classList.remove('open');document.body.classList.remove('dopen')}
+const localNow=()=>{const d=new Date(now()-new Date().getTimezoneOffset()*6e4);return d.toISOString().slice(0,16)};
+
+/* ---------- Notify ---------- */
+function msg(v,arr){
+  const s=arr.filter(c=>c.stop).length;
+  return `Dear ${vname(v)},\nHPCL Belgaum Retail Region — ${arr.length} complaint(s) allotted to you${s?` (${s} with SALES STOPPED – attend first)`:''}:\n\n`+arr.map((c,i)=>`${i+1}. ${c.id}${c.stop?' ⚠SALES STOPPED':''}\n   ${String(c.ro).replace(/^\d+-/,'')} (${String(c.sa).replace(' RETAIL SA','')})\n   ${c.nat}`).join('\n')+`\n\nUpdate each site here (log in with your User ID and token): ${location.origin+location.pathname}#vendor-desk\nOr reply in this format, one line per complaint:\nATTENDED <Complaint ID> <remarks>\nWIP <Complaint ID> <remarks>\nDONE <Complaint ID> <remarks>\nUNABLE <Complaint ID> <reason>`;
+}
+function waUrl(v,arr){let p=String(vdoc(v).phone||'').replace(/\D/g,'');if(p.length===10)p='91'+p;return (p?`https://wa.me/${p}`:'https://wa.me/')+'?text='+encodeURIComponent(msg(v,arr))}
+function waLink(v,arr,label){return `<a class="btn wa" href="${esc(waUrl(v,arr))}" target="_blank" rel="noopener" data-wa="${esc(v)}" data-ids="${esc(arr.map(c=>c.id).join(','))}">${esc(label)}</a>`}
+function notify(){
+  const O=open().filter(c=>c.ven&&c.ven!=='-');
+  return `<h2>Notify vendors</h2><div class="note">The WhatsApp button opens a ready message listing the vendor's complaints, with sales-stopped sites marked. Sending it from WhatsApp marks those complaints <b>Notified</b> here. Save each vendor's mobile number once. If WhatsApp doesn't open, use <b>Copy message</b> and paste it yourself.</div>
+  <div class="jobs">${vendors().map(v=>{const a=O.filter(c=>c.ven===v);const nn=a.filter(c=>tsOf(c)==='new').sort((x,y)=>(y.stop-x.stop)||(age(y)-age(x)));const aw=a.filter(c=>tsOf(c)==='notified');const vd=vdoc(v);const code=String(v).split('-')[0];
+   return `<div class="job${nn.some(c=>c.stop)?' s':''}"><h3>${esc(vname(v))}</h3><div class="muted">Vendor code ${esc(code)} · ${a.length} open · <b>${nn.length}</b> not notified · ${aw.length} awaiting visit</div>
+   <div class="row"><input data-ph="${esc(code)}" inputmode="tel" placeholder="Mobile no." value="${esc(vd.phone||'')}" style="flex:1 1 140px"><button data-phsave="${esc(code)}" data-vn="${esc(v)}">Save no.</button></div>
+   <div class="acts">${nn.length?waLink(v,nn,`WhatsApp ${nn.length} new`):'<span class="muted">Nothing new to notify.</span>'}${nn.length?`<button data-copy="${esc(v)}" data-set="new">Copy message</button>`:''}</div>
+   ${aw.length?`<div class="acts">${waLink(v,aw,`Reminder: ${aw.length} awaiting visit`)}<button data-copy="${esc(v)}" data-set="notified">Copy reminder</button></div>`:''}</div>`}).join('')}</div>`;
+}
+
+/* ---------- Vendor desk ---------- */
+let deskVen='';try{deskVen=localStorage.getItem('deskVen')||''}catch(e){}
+function desk(){
+  const vs=vendors();if(ROLE==='vendor')deskVen=vs.find(v=>v.split('-')[0]===ME.ven)||'';if(deskVen&&!vs.includes(deskVen))deskVen='';
+  const a=deskVen?open().filter(c=>c.ven===deskVen&&!['done'].includes(tsOf(c))).sort((x,y)=>(y.stop-x.stop)||(age(y)-age(x))):[];
+  const doneN=deskVen?open().filter(c=>c.ven===deskVen&&tsOf(c)==='done').length:0;
+  return `<h2>Vendor desk</h2><p class="muted" style="margin-top:-6px">${ROLE==='vendor'?'Update each site after you visit it. Sales-stopped sites are first.':'For vendors: pick your firm, then update each site after you visit it. The dashboard updates straight away.'}</p>
+  <div class="row" style="margin-bottom:14px">${ROLE==='vendor'?`<h3>${esc(deskVen?vname(deskVen):'No complaints allotted to vendor code '+ME.ven)}</h3>`:''}<select id="dven" style="flex:1 1 260px"${ROLE==='vendor'?' hidden':''}><option value="">Select your firm…</option>${vs.map(v=>`<option value="${esc(v)}"${v===deskVen?' selected':''}>${esc(vname(v))}</option>`).join('')}</select>${deskVen?`<span class="muted">${a.length} to attend · ${doneN} completed</span>`:''}</div>
+  ${!deskVen?'<div class="empty card">Select a firm to see its allotted complaints.</div>':!a.length?'<div class="empty card">All allotted complaints are completed. Thank you.</div>':
+  `<div class="jobs">${a.map(c=>`<div class="job${c.stop?' s':''}" data-job="${esc(c.id)}"><div class="row" style="justify-content:space-between"><b>${esc(c.id)}</b>${pill(tsOf(c))}</div>
+   ${c.stop?'<span class="stop">SALES STOPPED — attend first</span>':''}<div><b>${esc(String(c.ro).replace(/^\d+-/,''))}</b><br><span class="muted">${esc(String(c.sa).replace(' RETAIL SA',''))} · ${age(c)} days old</span></div><div>${esc(c.nat)}</div>
+   <input type="datetime-local" data-w="${esc(c.id)}" value="${localNow()}" aria-label="Visit date and time"><input data-r="${esc(c.id)}" placeholder="Remarks (what you found / did)">
+   <div class="acts"><button class="pri" data-up="attended" data-cid="${esc(c.id)}">Attended</button><button data-up="progress" data-cid="${esc(c.id)}">Work in progress</button><button data-up="done" data-cid="${esc(c.id)}" style="background:var(--grn);color:#fff;border-color:transparent">Completed</button><button data-up="unable" data-cid="${esc(c.id)}">Cannot attend</button></div></div>`).join('')}</div>`}`;
+}
+
+/* ---------- Import & replies ---------- */
+let pending=null,replies=null;
+function importer(){
+  return `<h2>Import the latest portal export</h2><div class="card"><p style="margin-top:0">Upload the day's complaint export (.xlsx, same columns as the 26-Nov file). New complaints are added and portal status is refreshed. Open complaints missing from the export are marked <b>Closed in portal</b>. Vendor tracking and history are kept.</p>
+  <input type="file" id="xf" accept=".xlsx,.xls,.csv"><div id="xprev" style="margin-top:12px">${pending?prevHtml():''}</div></div>
+  <h2 style="margin-top:24px">Log vendor WhatsApp replies</h2><div class="card"><p style="margin-top:0">Paste the vendor's reply. One line per complaint, for example <code>ATTENDED 202607014342181 earthpit checked</code>. Accepted words: ATTENDED, WIP, DONE, UNABLE.</p>
+  <textarea id="rp" placeholder="ATTENDED 202607014342181 lamp replaced&#10;DONE 202607024344263 earthing ok"></textarea><div class="row" style="margin-top:8px"><button id="rpparse">Check lines</button></div><div id="rprev" style="margin-top:10px">${replies?repHtml():''}</div></div>`;
+}
+const prevHtml=()=>`<p><b>${pending.add.length}</b> new · <b>${pending.upd.length}</b> with portal changes · <b>${pending.gone.length}</b> no longer in export (will be marked closed)</p><button class="pri" id="xapply">Apply import</button> <span id="xprog" class="muted"></span>`;
+const repHtml=()=>`<table><thead><tr><th>Line</th><th>Result</th></tr></thead><tbody>${replies.map(r=>`<tr><td>${esc(r.raw)}</td><td>${r.ok?pill(r.ts)+' '+esc(vname(C.get(r.id).ven)):`<span class="stop">${esc(r.err)}</span>`}</td></tr>`).join('')}</tbody></table><div class="row" style="margin-top:8px"><button class="pri" id="rpapply" ${replies.some(r=>r.ok)?'':'disabled'}>Apply ${replies.filter(r=>r.ok).length} updates</button></div>`;
+function parseRows(rows){
+  const iso=v=>v instanceof Date?v.toISOString():v?new Date(v).toISOString():'';
+  return rows.filter(r=>r['Complaint ID']).map(r=>({id:String(r['Complaint ID']).trim(),st:String(r['Complaint Status']||''),nat:String(r['Nature Of Complaint']||''),stop:/yes/i.test(String(r['Sales Stopped']||'')),ro:String(r['Retail Outlet']||''),sa:String(r['Sales Area']||''),ven:String(r['Contractor']||'-').trim()||'-',serial:String(r['Srial No.']??r['Serial No.']??''),cr:iso(r['Created On']),up:iso(r['Last Updated On'])}));
+}
+async function applyImport(){
+  const b=$('#xapply');b.disabled=true;let i=0;const all=[...pending.add.map(x=>['set',x]),...pending.upd.map(x=>['upd',x]),...pending.gone.map(x=>['gone',x])];
+  if(db.bulk){try{const ops=all.map(([k,x])=>{if(k==='set')return{coll:'complaints',id:x.id,data:{...x,ts:'new',log:[{t:new Date().toISOString(),a:'Imported from portal',n:'',by:'Import',u:''}]},merge:false};if(k==='gone')return{coll:'complaints',id:x,data:{closed:true},merge:true};const c=C.get(x.id);const p={st:x.st,up:x.up,ven:x.ven,nat:x.nat,stop:x.stop,closed:false};if(c.ven!==x.ven){p.ts='new';p.log=[...(c.log||[]),{t:new Date().toISOString(),a:'Vendor changed in portal',n:vname(c.ven)+' → '+vname(x.ven),by:'Import',u:''}].slice(-40)}return{coll:'complaints',id:x.id,data:p,merge:true}});
+    for(let j=0;j<ops.length;j+=100){$('#xprog').textContent=`Saving ${Math.min(j+100,ops.length)} of ${ops.length}…`;await db.bulk(ops.slice(j,j+100))}}catch(e){$('#xprog').textContent='Stopped: '+(e.message||e.code);b.disabled=false;return}
+    pending=null;toast(`Import done: ${all.length} changes`);render();return}
+  for(const [k,x] of all){i++;$('#xprog').textContent=`Saving ${i} of ${all.length}…`;
+    try{if(k==='set')await db.doc('complaints/'+x.id).set({...x,ts:'new',log:[{t:new Date().toISOString(),a:'Imported from portal',n:'',by:'Import',u:uid||''}]});
+      else if(k==='upd'){const c=C.get(x.id);const p={st:x.st,up:x.up,ven:x.ven,nat:x.nat,stop:x.stop,closed:false};if(c.ven!==x.ven){p.ts='new';p.log=[...(c.log||[]),{t:new Date().toISOString(),a:'Vendor changed in portal',n:vname(c.ven)+' → '+vname(x.ven),by:'Import',u:uid||''}].slice(-40)}await db.doc('complaints/'+x.id).update(p)}
+      else await db.doc('complaints/'+x).update({closed:true});
+    }catch(e){$('#xprog').textContent='Stopped: '+(e.message||e.code);b.disabled=false;return}
+    await new Promise(r=>setTimeout(r,120));}
+  pending=null;toast(`Import done: ${all.length} changes`);render();
+}
+
+/* ---------- Users (admin) ---------- */
+function usersView(){return `<h2>Users and access tokens</h2><div class="note">Logins come from <b>users.xlsx</b> in the GitHub repository. Columns: User ID, Name, Role (admin / engineer / viewer / vendor), Vendor Code (vendors only), Token Hash, Active. Only the <b>hash</b> of each token is stored there. Keep the real tokens private.</div>
+ <div class="grid g2"><div class="card"><h3>1 · Make a token hash for a new or changed user</h3><div class="grid" style="margin-top:10px"><input id="hu" placeholder="User ID exactly as in users.xlsx" autocapitalize="none"><div class="row"><input id="ht" placeholder="Token" style="flex:1 1 160px"><button id="hgen">Random token</button></div><button class="pri" id="hgo">Make hash</button><textarea id="hout" readonly placeholder="Hash appears here — paste it into the Token Hash column"></textarea><button id="hcopy">Copy hash</button></div></div>
+ <div class="card"><h3>2 · Sync users to the server</h3><p class="muted">After you upload a changed users.xlsx to GitHub (wait about a minute for Pages to update), send it to the Google Sheet so the server checks the same logins.</p><div class="grid"><input id="sk" type="password" placeholder="Setup key (SETUP_KEY in Code.gs)"><button class="pri" id="sync2">Sync users to server</button><div id="sres" class="muted"></div></div></div></div>
+ <div class="card" style="margin-top:14px"><h3>Users in users.xlsx</h3><div id="ulist" class="muted">Loading…</div></div>`}
+async function fillUsers(){const el=$('#ulist');if(!el||el.dataset.done)return;el.dataset.done=1;try{const us=await AUTH.loadUsers();el.innerHTML=`<div class="scroll"><table class="stack"><thead><tr><th>User ID</th><th>Name</th><th>Role</th><th>Vendor code</th><th>Active</th></tr></thead><tbody>${us.map(u=>`<tr><td>${esc(u.uid)}</td><td>${esc(u.name)}</td><td>${esc(u.role)}</td><td>${esc(u.ven)}</td><td>${u.active?'Yes':'<span class="stop">No</span>'}</td></tr>`).join('')}</tbody></table></div>`}catch(e){el.innerHTML=`<span class="stop">${esc(e.message)}</span>`}}
+
+/* ---------- Render & events ---------- */
+const views={dashboard,complaints,notify,'vendor-desk':desk,import:importer,users:usersView};
+function route(){const h=location.hash.slice(1);return views[h]&&ALLOW.includes(h)?h:ALLOW[0]}
+function render(){
+  const r=route();$('#vt').textContent={dashboard:'Dashboard',complaints:'Complaints','vendor-desk':'Vendor desk',notify:'Notify vendors',import:'Import / replies'}[r]||'Users';document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+r));
+  if(!loaded)return;const ae=document.activeElement,fid=ae&&ae.id,pos=ae&&ae.selectionStart;
+  if(r==='vendor-desk'&&ae&&ae.closest&&ae.closest('.job'))return; // don't wipe a vendor mid-typing
+  const fOpen=!!document.querySelector('.filters.fo');
+  $('#main').innerHTML=C.size||r==='import'?views[r]():`<div class="empty card"><p>No complaints in the tracker yet.</p>${EDIT?'<button class="pri" id="seed">Load the 26-Nov-2026 export (282 complaints)</button>':'Ask the engineer to load complaints.'} <span id="seedp" class="muted"></span><p>Or go to <a href="#import">Import</a> and upload a newer portal export.</p></div>`;
+  if(fOpen&&$('.filters'))$('.filters').classList.add('fo');
+  if(fid&&$('#'+fid)){const el=$('#'+fid);el.focus();try{if(pos!=null)el.setSelectionRange(pos,pos)}catch(e){}}
+  if(curId)drawer(curId);
+  if(r==='users')fillUsers();
+}
+addEventListener('hashchange',()=>{closeDrawer();render();scrollTo(0,0)});
+$('#shade').onclick=closeDrawer;addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer()});
+document.addEventListener('input',e=>{const t=e.target;
+  if(t.id==='fq'){F.q=t.value;clearTimeout(render.h);render.h=setTimeout(render,200)}});
+document.addEventListener('change',async e=>{const t=e.target;
+  if(t.id==='fsa'){F.sa=t.value;render()}if(t.id==='fven'){F.ven=t.value;render()}if(t.id==='fts'){F.ts=t.value;render()}
+  if(t.id==='fstop'){F.stop=t.checked;render()}if(t.id==='fcl'){F.showClosed=t.checked;render()}
+  if(t.id==='dven'){deskVen=t.value;try{localStorage.setItem('deskVen',deskVen)}catch(e){}render()}
+  if(t.id==='xf'&&t.files[0]){try{const wb=XLSX.read(await t.files[0].arrayBuffer(),{cellDates:true});const rows=parseRows(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''}));if(!rows.length)throw new Error('No "Complaint ID" column found');
+    const ids=new Set(rows.map(r=>r.id));pending={add:rows.filter(r=>!C.has(r.id)),upd:rows.filter(r=>{const c=C.get(r.id);return c&&(c.st!==r.st||c.up!==r.up||c.ven!==r.ven||c.closed)}),gone:open().filter(c=>!ids.has(c.id)).map(c=>c.id)};$('#xprev').innerHTML=prevHtml()}catch(err){$('#xprev').innerHTML=`<span class="stop">${esc(err.message)}</span>`}}
+});
+document.addEventListener('click',async e=>{const t=e.target.closest('button,a,tr.click,[data-go]');if(!t)return;
+  if(t.dataset.go!==undefined){const [k,v]=t.dataset.go.split(':');Object.assign(F,{q:'',sa:'',ven:'',ts:'',stop:''});F[k]=k==='stop'?!!v:v;location.hash='complaints';render();return}
+  if(t.dataset.ven){Object.assign(F,{q:'',sa:'',ts:'',stop:'',ven:t.dataset.ven});location.hash='complaints';return}
+  if(t.dataset.id){drawer(t.dataset.id);return}
+  if(t.id==='dx'){closeDrawer();return}
+  if(t.id==='ftog'){t.closest('.filters').classList.toggle('fo');return}
+  if(t.id==='fclr'){Object.assign(F,{q:'',sa:'',ven:'',ts:'',stop:'',showClosed:false});render();return}
+  if(t.id==='dsave'){t.disabled=true;if(await setTrack(curId,$('#dts').value,$('#dwhen').value,$('#drem').value,$('#dby').value))toast('Saved');t.disabled=false;return}
+  if(t.id==='dcopy'){const c=C.get(curId);copy(msg(c.ven,[c]));return}
+  if(t.dataset.wa){const ids=t.dataset.ids.split(',');for(const id of ids){const c=C.get(id);if(c&&tsOf(c)==='new')await setTrack(id,'notified','',`WhatsApp sent (${ids.length} in message)`,ME.name)}toast(`${ids.length} complaint(s) marked notified`);return}
+  if(t.dataset.copy){const v=t.dataset.copy;const arr=open().filter(c=>c.ven===v&&tsOf(c)===t.dataset.set);copy(msg(v,arr));if(t.dataset.set==='new'){for(const c of arr)await setTrack(c.id,'notified','','Message copied for sending',ME.name);toast(`Copied · ${arr.length} marked notified`)}return}
+  if(t.dataset.phsave){const code=t.dataset.phsave;const ph=document.querySelector(`[data-ph="${CSS.escape(code)}"]`).value.trim();try{await db.doc('vendors/'+code).set({...vdoc(t.dataset.vn),name:vname(t.dataset.vn),phone:ph});toast('Number saved')}catch(err){toast('Could not save: '+(err.message||err.code))}return}
+  if(t.dataset.up){const id=t.dataset.cid;const w=document.querySelector(`[data-w="${CSS.escape(id)}"]`).value,r=document.querySelector(`[data-r="${CSS.escape(id)}"]`).value;
+    if(t.dataset.up==='unable'&&!r.trim()){toast('Please write the reason in Remarks');return}
+    t.disabled=true;if(await setTrack(id,t.dataset.up,w,r,'Vendor: '+vname(deskVen))){toast('Updated — thank you');document.activeElement.blur();setTimeout(render,50)}else t.disabled=false;return}
+  if(t.id==='xapply'){applyImport();return}
+  if(t.id==='hgen'){const a=new Uint8Array(9);crypto.getRandomValues(a);$('#ht').value=[...a].map(x=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%32]).join('').replace(/(.{3})(?=.)/g,'$1-');return}
+  if(t.id==='hgo'){if(!$('#hu').value.trim()||!$('#ht').value.trim()){toast('Enter User ID and token');return}$('#hout').value=await AUTH.hashFor($('#hu').value,$('#ht').value);return}
+  if(t.id==='hcopy'){copy($('#hout').value);return}
+  if(t.id==='sync2'){t.disabled=true;$('#sres').textContent='Syncing…';try{const n=await AUTH.syncUsers($('#sk').value);$('#sres').textContent=n+' users synced to the server.'}catch(e){$('#sres').textContent='Failed: '+e.message}t.disabled=false;return}
+  if(t.id==='seed'){t.disabled=true;try{const rows=await (await fetch('seed-26nov2026.json')).json();const todo=rows.filter(d=>!C.has(d.id));for(let i=0;i<todo.length;i+=100){$('#sync').textContent=`Loading ${Math.min(i+100,todo.length)} of ${todo.length}…`;await db.bulk(todo.slice(i,i+100).map(d=>({coll:'complaints',id:d.id,data:d,merge:false})))}toast('Export loaded')}catch(err){toast('Loading stopped: '+(err.message||err.code)+' — upload the export in Import to add the rest');t.disabled=false}return}
+  if(t.id==='rpparse'){const map={ATTENDED:'attended',ATTEND:'attended',WIP:'progress',DONE:'done',COMPLETED:'done',UNABLE:'unable'};
+    replies=$('#rp').value.split('\n').map(s=>s.trim()).filter(Boolean).map(raw=>{const m=raw.match(/^([A-Za-z]+)\W+(\d{10,})\s*[-:,]?\s*(.*)$/);if(!m)return{raw,err:'Format not recognised'};const ts=map[m[1].toUpperCase()];if(!ts)return{raw,err:'Unknown word '+m[1]};if(!C.has(m[2]))return{raw,err:'Complaint ID not found'};return{raw,ok:1,ts,id:m[2],n:m[3]}});$('#rprev').innerHTML=repHtml();return}
+  if(t.id==='rpapply'){t.disabled=true;let n=0;for(const r of replies.filter(r=>r.ok)){if(await setTrack(r.id,r.ts,'',r.n,'Vendor (WhatsApp reply)'))n++}replies=null;$('#rp').value='';toast(n+' updates logged');render();return}
+});
+async function copy(s){try{await navigator.clipboard.writeText(s);toast('Message copied')}catch(e){toast('Copy blocked by the browser')}}
+
+/* ---------- Data ---------- */
+const hh=()=>document.documentElement.style.setProperty('--hh',$('#hdr').offsetHeight+'px');new ResizeObserver(hh).observe($('#hdr'));
+(async()=>{
+  render();
+  let bip=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;const b=$('#inst');b.hidden=false;b.onclick=async()=>{b.hidden=true;bip.prompt();bip=null}});
+  if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+  const timer=setTimeout(()=>{$('#sync').textContent='Data can\'t be reached yet — check your connection';if(!loaded){$('#main').innerHTML='<div class="empty card">The complaint server isn\'t answering. Check your internet connection, or ask the admin to check API_URL in config.js.</div>'}},10000);
+  db=await claude.use('db');user=await claude.use('user');
+  if(!db){clearTimeout(timer);$('#sync').textContent='Offline';$('#main').innerHTML='<div class="empty card">Not signed in. <button onclick="AUTH.logout()">Sign in again</button></div>';return}
+  try{uid=user?await user.id():null;const w=user?await user.can('data.write'):null;if(w===false)canWrite=false}catch(e){}
+  db.collection('vendors').onSnapshot(s=>{V.clear();s.docs.forEach(d=>V.set(d.id,d.data()));if(loaded&&!document.activeElement?.dataset?.ph)render()},()=>{});
+  db.collection('complaints').limit(1000).onSnapshot(s=>{
+    if(!s.metadata.fromCache)clearTimeout(timer);
+    C.clear();s.docs.forEach(d=>C.set(d.id,{...d.data(),id:d.id}));loaded=true;
+    $('#sync').textContent=`${open().length} open · ${AUTH.mode==='demo'?'demo':'synced '+new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})}`;
+    const ae=document.activeElement;if(ae&&(ae.tagName==='TEXTAREA'||(ae.tagName==='INPUT'&&ae.type!=='checkbox'&&ae.id!=='fq')))return;render();
+  },e=>{clearTimeout(timer);$('#sync').textContent='Sync stopped';if(!loaded)$('#main').innerHTML=`<div class="empty card">Couldn't load complaints (${esc(e.message||e.code)}). <button onclick="AUTH.logout()">Sign in again</button></div>`});
+})();
+}
+</script>
+</body></html>
