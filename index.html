@@ -352,7 +352,7 @@ const views={dashboard,complaints,notify,'vendor-desk':desk,import:importer,user
 function route(){const h=location.hash.slice(1);return views[h]&&ALLOW.includes(h)?h:ALLOW[0]}
 function render(){
   const r=route();$('#vt').textContent={dashboard:'Dashboard',complaints:'Complaints','vendor-desk':'Vendor desk',notify:'Notify vendors',import:'Import / replies'}[r]||'Users';document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+r));
-  if(!loaded)return;const ae=document.activeElement,fid=ae&&ae.id,pos=ae&&ae.selectionStart;
+  if(!loaded){if(r==='users'){$('#main').innerHTML=views.users();fillUsers();}return}const ae=document.activeElement,fid=ae&&ae.id,pos=ae&&ae.selectionStart;
   if(r==='vendor-desk'&&ae&&ae.closest&&ae.closest('.job'))return; // don't wipe a vendor mid-typing
   const fOpen=!!document.querySelector('.filters.fo');
   $('#main').innerHTML=C.size||r==='import'?views[r]():`<div class="empty card"><p>No complaints in the tracker yet.</p>${EDIT?'<button class="pri" id="seed">Load the 26-Nov-2026 export (282 complaints)</button>':'Ask the engineer to load complaints.'} <span id="seedp" class="muted"></span><p>Or go to <a href="#import">Import</a> and upload a newer portal export.</p></div>`;
@@ -415,7 +415,7 @@ const hh=()=>document.documentElement.style.setProperty('--hh',$('#hdr').offsetH
     C.clear();s.docs.forEach(d=>C.set(d.id,{...d.data(),id:d.id}));loaded=true;
     $('#sync').textContent=`${open().length} open · ${AUTH.mode==='demo'?'demo':'synced '+new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})}`;
     const ae=document.activeElement;if(ae&&(ae.tagName==='TEXTAREA'||(ae.tagName==='INPUT'&&ae.type!=='checkbox'&&ae.id!=='fq')))return;render();
-  },e=>{clearTimeout(timer);$('#sync').textContent='Sync stopped';if(!loaded)$('#main').innerHTML=`<div class="empty card">Couldn't load complaints (${esc(e.message||e.code)}). <button onclick="AUTH.logout()">Sign in again</button></div>`});
+  },e=>{clearTimeout(timer);$('#sync').textContent='Sync stopped';if(!loaded&&route()!=='users')$('#main').innerHTML=`<div class="empty card">Couldn't load complaints (${esc(e.message||e.code)}). ${ME.role==='admin'?'<a class="btn pri" href="#users" style="text-decoration:none;margin-right:8px">Open Users</a>':''}<button onclick="AUTH.logout()">Sign in again</button></div>`});
 })();
 }
 </script>

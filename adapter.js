@@ -52,7 +52,9 @@
       if (LOCAL) throw new Error('Demo mode: no server to sync (set API_URL in config.js)');
       const users = await loadUsers();
       const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'syncUsers', setupKey, users }) });
-      const j = await r.json(); if (!j.ok) throw new Error(j.error); return j.n;
+      const j = await r.json(); if (!j.ok) throw new Error(j.error);
+      await refresh(); startPolling();
+      return j.n;
     }
   };
   window.AUTH = AUTH;
@@ -67,7 +69,7 @@
   async function refresh() {
     if (LOCAL) { fill(store.get(LKEY) || {}); return; }
     try { const j = await call({ action: 'list' }); const sig = JSON.stringify([j.complaints, j.vendors]); if (sig !== last) { last = sig; fill(j); } }
-    catch (e) { for (const c of ['complaints', 'vendors']) subs[c].forEach(s => s.error && s.error(e)); if (/token|user/i.test(e.message || '')) { store.set(KEY, null); } }
+    catch (e) { for (const c of ['complaints', 'vendors']) subs[c].forEach(s => s.error && s.error(e)); if (/wrong token|unknown or inactive user/i.test(e.message || '')) { store.set(KEY, null); } }
   }
   function startPolling() {
     if (timer || LOCAL) return;
